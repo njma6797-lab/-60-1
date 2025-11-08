@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Étoile للتوظيف</title>
+<style>
+body { margin:0; font-family:Tahoma, sans-serif; background:#0b0b0b; color:#fff; text-align:center; overflow-x:hidden; }
+canvas#stars { position:fixed; width:100%; height:100%; top:0; left:0; z-index:-1; }
+
+/* رسالة الترحيب */
+#welcome {
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  color:#f5c518; font-size:1.5rem; text-shadow:0 0 15px #f5c518;
+  z-index:5; display:none;
+}
+#welcome p { margin:5px 0; line-height:1.2em; }
+
+/* البطاقات */
+.card { max-width:600px; margin:20px auto; background:rgba(18,18,18,0.9); padding:30px; border-radius:16px; box-shadow:0 0 40px rgba(245,197,24,0.3); position:relative; z-index:2; display:none; }
+input, select, button { width:100%; padding:14px; margin:12px 0; border-radius:10px; border:none; font-size:1rem; }
+input, select { background:#222; color:#fff; }
+button { background:#f5c518; color:#111; font-weight:bold; cursor:pointer; box-shadow:0 0 18px #f5c518; }
+button:hover { transform:scale(1.03); box-shadow:0 0 30px #fff; }
+
+/* التحميل */
+#loading, #loading2 {
+  display:flex;
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.95); z-index:10;
+  flex-direction:column; align-items:center; justify-content:center;
+  color:#f5c518; font-size:1.5rem;
+}
+#loading div, #loading2 div {
+  border:8px solid #f3f3f3; border-top:8px solid #f5c518;
+  border-radius:50%; width:80px; height:80px; animation:spin 1s linear infinite; margin-bottom:20px;
+}
+@keyframes spin { 0% { transform:rotate(0deg); } 100% { transform:rotate(360deg); } }
+
+#jobContainer { display:none; }
+#photoSection { display:none; }
+#preview img { max-width:150px; border-radius:10px; margin-top:10px; box-shadow:0 0 20px rgba(245,197,24,0.5); }
+.msg { color:#f5c518; margin-top:10px; }
+
+.contact-icons { position:fixed; right:20px; bottom:20px; display:flex; flex-direction:column; gap:12px; z-index:3; }
+.contact-icons a { width:64px; height:64px; display:flex; align-items:center; justify-content:center; border-radius:50%; text-decoration:none; font-size:30px; color:#fff; box-shadow:0 0 15px rgba(0,0,0,0.4); }
+.contact-icons .whatsapp { background:#25D366; }
+.contact-icons .email { background:#1A73E8; }
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<!-- دائرة التحميل الأولى -->
+<div id="loading">
+  <div></div>
+  <span>جاري التحميل...</span>
+</div>
+
+<!-- رسالة الترحيب -->
+<div id="welcome">
+  <p>مرحبًا بك في</p>
+  <p>موقع التوظيف الرسمي Étoile</p>
+</div>
+
+<!-- تسجيل دخول وهمي -->
+<div class="card" id="authCard">
+  <button id="googleSign">تسجيل دخول Google</button>
+  <button id="facebookSign">تسجيل دخول Facebook</button>
+</div>
+
+<!-- دائرة التحميل الثانية -->
+<div id="loading2" style="display:none;">
+  <div></div>
+  <span>جاري تحميل الموارد...</span>
+</div>
+
+<!-- نموذج التوظيف -->
+<div class="card" id="jobContainer">
+  <form id="jobForm">
+    <input type="text" id="name" placeholder="الاسم الكامل" required/>
+    <input type="tel" id="phone" placeholder="رقم الهاتف" required/>
+    <input type="email" id="email" placeholder="البريد الإلكتروني" required/>
+    <select id="gender"><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option></select>
+    <select id="job"><option>Media Buyer</option><option>Digital Marketing</option><option>TikTok Manager</option><option>Facebook Manager</option><option>Instagram Manager</option></select>
+    <button type="submit">التالي: أضف صورة شخصية</button>
+  </form>
+  <div id="photoSection">
+    <input type="file" id="photo" accept="image/*"/>
+    <div id="preview"></div>
+    <button id="sendBtn">إرسال على واتساب</button>
+  </div>
+  <div class="msg" id="status"></div>
+</div>
+
+<div class="contact-icons">
+  <a class="whatsapp" id="waIcon" href="#">📱</a>
+  <a class="email" id="mailIcon" href="#">✉️</a>
+</div>
+
+<script>
+// ---------- نجوم الخلفية ----------
+const canvas = document.getElementById('stars');
+const ctx = canvas.getContext('2d');
+let W=canvas.width=innerWidth, H=canvas.height=innerHeight;
+let stars = Array.from({length:160}, ()=>({x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.5}));
+function draw(){ctx.clearRect(0,0,W,H); ctx.fillStyle='white'; ctx.beginPath(); stars.forEach(s=>{ctx.moveTo(s.x,s.y); ctx.arc(s.x,s.y,s.r,0,2*Math.PI)}); ctx.fill(); stars.forEach(s=>{s.y += 0.2; if(s.y>H) s.y=0})}
+setInterval(draw,50);
+window.addEventListener('resize',()=>{W=canvas.width=innerWidth; H=canvas.height=innerHeight;});
+
+// ---------- التحميل الأول ----------
+const loading = document.getElementById('loading');
+const welcomeDiv = document.getElementById('welcome');
+const authCard = document.getElementById('authCard');
+
+setTimeout(()=>{
+  loading.style.display='none';
+  welcomeDiv.style.display='block';
+  setTimeout(()=>{
+    welcomeDiv.style.display='none';
+    authCard.style.display='block';
+  },5000);
+},3000);
+
+document.addEventListener('click', ()=>{
+  if(loading.style.display!='none'){ 
+    loading.style.display='none'; 
+    welcomeDiv.style.display='block'; 
+    setTimeout(()=>{
+      welcomeDiv.style.display='none';
+      authCard.style.display='block';
+    },5000);
+  } else if(welcomeDiv.style.display!='none'){
+    welcomeDiv.style.display='none';
+    authCard.style.display='block';
+  }
+});
+
+// ---------- تسجيل دخول وهمي + التحميل الثاني ----------
+const googleBtn = document.getElementById('googleSign');
+const fbBtn = document.getElementById('facebookSign');
+const loading2 = document.getElementById('loading2');
+const jobContainer = document.getElementById('jobContainer');
+
+function fakeLogin(){
+  authCard.style.display='none'; // يختفي نهائيًا
+  googleBtn.style.display='none';
+  fbBtn.style.display='none';
+  loading2.style.display='flex';
+  setTimeout(()=>{
+    loading2.style.display='none';
+    jobContainer.style.display='block';
+  },5000);
+}
+googleBtn.onclick = fakeLogin;
+fbBtn.onclick = fakeLogin;
+
+// ---------- جمع البيانات + رفع الصورة + واتساب ----------
+const jobForm = document.getElementById('jobForm');
+const photoSection = document.getElementById('photoSection');
+const photoInput   = document.getElementById('photo');
+const preview      = document.getElementById('preview');
+const sendBtn      = document.getElementById('sendBtn');
+const status       = document.getElementById('status');
+let userData = {};
+
+jobForm.addEventListener('submit', e=>{
+  e.preventDefault();
+  userData.name   = document.getElementById('name').value;
+  userData.phone  = document.getElementById('phone').value;
+  userData.email  = document.getElementById('email').value;
+  userData.gender = document.getElementById('gender').value;
+  userData.job    = document.getElementById('job').value;
+  photoSection.style.display = 'block';
+  status.textContent = 'ارفع صورتك ثم اضغط إرسال.';
+});
+
+photoInput.onchange = ()=> {
+  const f = photoInput.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    preview.innerHTML = `<img src="${e.target.result}" alt="photo">`;
+    userData.photoData = e.target.result;
+  }
+  reader.readAsDataURL(f);
+};
+
+sendBtn.onclick = ()=>{
+  if(!userData.photoData){ alert('الرجاء رفع الصورة أولاً'); return; }
+  const msg = encodeURIComponent(`أريد التوظيف بالمرتب 60,000 جنيه\nالاسم: ${userData.name}\nالهاتف: ${userData.phone}\nالبريد: ${userData.email}\nالجنس: ${userData.gender}\nالوظيفة: ${userData.job}\n(صورة مرفقة)`);
+  const waNumber = '201206561893';
+  window.open(`https://wa.me/${waNumber}?text=${msg}`, '_blank');
+  status.textContent = 'تم فتح واتساب لإرسال الرسالة.';
+};
+
+// أيقونات التواصل
+document.getElementById('waIcon').href  = 'https://wa.me/201206561893';
+document.getElementById('mailIcon').href = 'mailto:njma6797@gmail.com';
+</script>
+
+</body>
+</html>
